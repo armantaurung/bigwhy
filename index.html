@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Hidup — Harman</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<meta name="description" content="Sistem manajemen hidup personal — Grand Why, Goals, Habit Tracker">
+<meta name="theme-color" content="#1a1814">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/app.js" defer></script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ===== PIN LOGIN SCREEN ===== -->
+<div id="pin-screen">
+  <div class="pin-logo">Sistem Hidup — <em>Harman</em></div>
+  <div class="pin-tagline">Masukkan PIN untuk membuka</div>
+
+  <div class="pin-dots" id="pin-dots">
+    <div class="pin-dot" id="pd0"></div>
+    <div class="pin-dot" id="pd1"></div>
+    <div class="pin-dot" id="pd2"></div>
+    <div class="pin-dot" id="pd3"></div>
+    <div class="pin-dot" id="pd4"></div>
+    <div class="pin-dot" id="pd5"></div>
+  </div>
+
+  <div class="pin-label" id="pin-label">Masukkan PIN</div>
+
+  <div class="pin-pad">
+    <button class="pin-btn" onclick="pinInput('1')">1</button>
+    <button class="pin-btn" onclick="pinInput('2')">2</button>
+    <button class="pin-btn" onclick="pinInput('3')">3</button>
+    <button class="pin-btn" onclick="pinInput('4')">4</button>
+    <button class="pin-btn" onclick="pinInput('5')">5</button>
+    <button class="pin-btn" onclick="pinInput('6')">6</button>
+    <button class="pin-btn" onclick="pinInput('7')">7</button>
+    <button class="pin-btn" onclick="pinInput('8')">8</button>
+    <button class="pin-btn" onclick="pinInput('9')">9</button>
+    <button class="pin-btn empty"></button>
+    <button class="pin-btn" onclick="pinInput('0')">0</button>
+    <button class="pin-btn del" onclick="pinDelete()">⌫</button>
+  </div>
+
+  <div class="pin-hint" id="pin-hint"></div>
+</div>
+
+<!-- PIN CHANGE MODAL -->
+<div id="pin-change-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:10000;align-items:center;justify-content:center;" onclick="if(event.target===this)closePinChange()">
+  <div style="background:var(--ink);border-radius:14px;padding:2rem;width:320px;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.5);">
+    <div style="font-family:'DM Serif Display',serif;font-size:1.1rem;color:white;margin-bottom:4px;" id="pcm-title">Ubah PIN</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.4);margin-bottom:1.5rem;" id="pcm-sub">Masukkan PIN baru (4–6 digit)</div>
+    <div class="pin-dots" style="justify-content:center;">
+      <div class="pin-dot" id="pcd0"></div>
+      <div class="pin-dot" id="pcd1"></div>
+      <div class="pin-dot" id="pcd2"></div>
+      <div class="pin-dot" id="pcd3"></div>
+      <div class="pin-dot" id="pcd4"></div>
+      <div class="pin-dot" id="pcd5"></div>
+    </div>
+    <div class="pin-label" id="pcm-label" style="color:rgba(255,255,255,.5);">ketik PIN baru</div>
+    <div class="pin-pad" style="margin:0 auto 1rem;">
+      <button class="pin-btn" onclick="pcmInput('1')">1</button>
+      <button class="pin-btn" onclick="pcmInput('2')">2</button>
+      <button class="pin-btn" onclick="pcmInput('3')">3</button>
+      <button class="pin-btn" onclick="pcmInput('4')">4</button>
+      <button class="pin-btn" onclick="pcmInput('5')">5</button>
+      <button class="pin-btn" onclick="pcmInput('6')">6</button>
+      <button class="pin-btn" onclick="pcmInput('7')">7</button>
+      <button class="pin-btn" onclick="pcmInput('8')">8</button>
+      <button class="pin-btn" onclick="pcmInput('9')">9</button>
+      <button class="pin-btn empty"></button>
+      <button class="pin-btn" onclick="pcmInput('0')">0</button>
+      <button class="pin-btn del" onclick="pcmDelete()">⌫</button>
+    </div>
+    <button onclick="closePinChange()" style="padding:8px 20px;background:transparent;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.6);border-radius:6px;font-family:inherit;font-size:13px;cursor:pointer;">Batal</button>
+  </div>
+</div>
+
+
+<header class="hdr">
+  <div class="hdr-brand">Sistem Hidup — <em>Harman</em></div>
+  <div class="hdr-right">
+    <div class="cloud-status" id="cloud-status" onclick="showCloudSetup()" title="Status sinkronisasi">
+      <span class="cloud-icon" id="cloud-icon">☁️</span>
+      <span class="cloud-lbl" id="cloud-lbl">Setup Cloud</span>
+    </div>
+    <button class="btn-sync" id="btn-sync" onclick="syncCloud()" title="Sync ke cloud">↑↓</button>
+    <button class="pin-settings-btn" onclick="openPinChange()" title="Ubah PIN">🔒 PIN</button>
+    <button class="btn-save" onclick="saveAll()"><div class="dot-live" id="dot-live"></div>Simpan</button>
+  </div>
+</header>
+
+<!-- CLOUD SETUP MODAL (Google Drive) -->
+<div id="cloud-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:500;align-items:center;justify-content:center;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:white;border-radius:14px;padding:1.6rem;max-width:460px;width:92%;box-shadow:0 24px 64px rgba(0,0,0,0.3);">
+
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+      <img src="https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png" width="24" height="24" style="flex-shrink:0;">
+      <div style="font-family:'DM Serif Display',serif;font-size:1.2rem;">Hubungkan ke Google Drive</div>
+    </div>
+    <div style="font-size:12px;color:#9a9288;margin-bottom:1.2rem;">Data disimpan langsung ke Google Drive-mu — privat, aman, sync antar perangkat</div>
+
+    <!-- STEP 1: belum ada URL -->
+    <div id="gd-step1">
+      <div style="background:#f3efe8;border-radius:8px;padding:12px;margin-bottom:1rem;font-size:12px;line-height:1.8;color:#4a453e;border-left:3px solid #c8763a;">
+        <strong>Setup sekali, 3 langkah:</strong><br>
+        1. Buka <a href="https://script.google.com/home/start" target="_blank" style="color:#c8763a;font-weight:500;">script.google.com</a> → klik <strong>+ New Project</strong><br>
+        2. Hapus isi editor → paste kode dari file <code style="background:#e8dfd0;padding:1px 5px;border-radius:3px;">google-apps-script.js</code> yang sudah didownload<br>
+        3. Klik <strong>Deploy → New deployment</strong> → pilih <em>Web app</em><br>
+        &nbsp;&nbsp;&nbsp;• Execute as: <strong>Me</strong><br>
+        &nbsp;&nbsp;&nbsp;• Who has access: <strong>Anyone</strong><br>
+        4. Klik <strong>Deploy</strong> → izinkan akses → salin URL deployment<br>
+        5. Tempel URL di bawah ini
+      </div>
+
+      <label style="display:block;font-size:12px;font-weight:500;color:#4a453e;margin-bottom:4px;">URL Deployment Apps Script</label>
+      <input type="text" id="gd-url-input" placeholder="https://script.google.com/macros/s/AKfy.../exec"
+        style="width:100%;padding:8px 12px;border:1px solid #e5dfd4;border-radius:6px;font-size:13px;font-family:inherit;margin-bottom:1rem;outline:none;">
+
+      <div style="display:flex;gap:8px;">
+        <button onclick="saveGDriveConfig()" style="flex:1;padding:9px;background:#1a1814;color:white;border:none;border-radius:6px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;">Hubungkan & Test</button>
+        <button onclick="document.getElementById('cloud-overlay').style.display='none'" style="padding:9px 16px;background:transparent;border:1px solid #e5dfd4;border-radius:6px;font-family:inherit;font-size:13px;cursor:pointer;">Batal</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: sudah terhubung -->
+    <div id="gd-step2" style="display:none;">
+      <div style="background:#e8f5ee;border-radius:8px;padding:12px;margin-bottom:1rem;font-size:13px;color:#3a7a52;text-align:center;">
+        ✅ Terhubung ke Google Drive
+      </div>
+      <div style="font-size:12px;color:#9a9288;margin-bottom:12px;word-break:break-all;" id="gd-url-display"></div>
+      <div style="display:flex;gap:8px;">
+        <button onclick="syncCloud()" style="flex:1;padding:9px;background:#3a7a52;color:white;border:none;border-radius:6px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;">Sync Sekarang</button>
+        <button onclick="disconnectGDrive()" style="padding:9px 14px;background:transparent;border:1px solid #e0aaa4;color:#a8392a;border-radius:6px;font-family:inherit;font-size:13px;cursor:pointer;">Putuskan</button>
+        <button onclick="document.getElementById('cloud-overlay').style.display='none'" style="padding:9px 14px;background:transparent;border:1px solid #e5dfd4;border-radius:6px;font-family:inherit;font-size:13px;cursor:pointer;">Tutup</button>
+      </div>
+    </div>
+
+    <div id="cloud-modal-msg" style="margin-top:10px;font-size:12px;text-align:center;min-height:16px;"></div>
+  </div>
+</div>
+
+<nav class="nav-wrap">
+  <div class="nav-group">
+    <button class="tab active" onclick="go('grandwhy',this)">🧭 Grand Why</button>
+    <button class="tab" onclick="go('visi',this)">🔭 Visi & Misi</button>
+  </div>
+  <div class="nav-group">
+    <button class="tab" onclick="go('goals',this)">🎯 Goals</button>
+    <button class="tab" onclick="go('habits',this)">⚡ Habits</button>
+    <button class="tab" onclick="go('tracker',this)">✅ Tracker</button>
+  </div>
+  <div class="nav-group">
+    <button class="tab" onclick="go('mingguan',this)">📅 Mingguan</button>
+    <button class="tab" onclick="go('bulanan',this)">🗓️ Bulanan</button>
+    <button class="tab" onclick="go('triwulan',this)">📊 Triwulan</button>
+    <button class="tab" onclick="go('tahunan',this)">🌟 Tahunan</button>
+  </div>
+</nav>
+
+<main class="main">
+
+<!-- ===== GRAND WHY ===== -->
+<div class="panel active" id="panel-grandwhy">
+  <div class="page-title">Grand Why</div>
+  <div class="page-subtitle">Fondasi dari segalanya — alasan terdalammu hidup dan bergerak</div>
+
+  <div class="banner">
+    <div class="banner-q">Ketika kamu tahu <em>mengapa</em>, kamu tahan menanggung <em>bagaimana apapun</em>.</div>
+    <div class="banner-sub">Nietzsche · dimaknai ulang dalam nilai Islam</div>
+  </div>
+
+  <div class="sec-title">Grand Why — Alasan Terdalamku</div>
+  <div class="card card-accent">
+    <div class="field">
+      <label>Mengapa aku hidup? Untuk apa semua pengorbanan ini?</label>
+      <textarea class="grandwhy-input" id="gw-grandwhy" rows="4" placeholder="Aku hidup untuk beribadah kepada Allah, menebarkan kebaikan melalui dakwah, dan menjadi sebab kebaikan bagi keluarga, murid-muridku, dan masyarakat..."></textarea>
+    </div>
+  </div>
+
+  <div class="sec-title">Purpose of Life</div>
+  <div class="card">
+    <div class="field">
+      <label>Pernyataan tujuan hidup (1–2 kalimat)</label>
+      <textarea id="gw-purpose" rows="3" placeholder="Tujuan hidupku adalah..."></textarea>
+    </div>
+    <hr class="divider">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <label style="margin:0;">Pilar-Pilar Tujuanku</label>
+      <span style="font-size:11px;color:var(--ink-muted);" id="pilar-count-lbl">3 pilar</span>
+    </div>
+    <div id="pilar-list"></div>
+    <button type="button" id="btn-add-pilar" onclick="addPilar()" style="margin-top:10px;width:100%;padding:8px;border:1.5px dashed var(--paper-border);border-radius:var(--rs);background:transparent;font-family:inherit;font-size:13px;color:var(--ink-muted);cursor:pointer;transition:all .15s;">+ Tambah Pilar Baru</button>
+  </div>
+
+  <div class="sec-title">Nilai-Nilai Hidup (Core Values)</div>
+  <div class="card">
+    <div class="grid2">
+      <div class="field"><input type="text" id="gw-v1" placeholder="Nilai 1 (cth: Tauhid)"></div>
+      <div class="field"><input type="text" id="gw-v2" placeholder="Nilai 2 (cth: Kejujuran)"></div>
+      <div class="field"><input type="text" id="gw-v3" placeholder="Nilai 3 (cth: Konsistensi)"></div>
+      <div class="field"><input type="text" id="gw-v4" placeholder="Nilai 4 (cth: Pertumbuhan)"></div>
+      <div class="field"><input type="text" id="gw-v5" placeholder="Nilai 5 (cth: Keluarga)"></div>
+      <div class="field"><input type="text" id="gw-v6" placeholder="Nilai 6 (opsional)"></div>
+    </div>
+  </div>
+
+  <div class="sec-title">Mantra & Afirmasi Harian</div>
+  <div class="card">
+    <div class="field">
+      <label>Kalimat yang kamu ucapkan setiap pagi</label>
+      <textarea id="gw-mantra" rows="3" placeholder="Cth: Hari ini aku hadir sepenuhnya. Dakwahku adalah napas, bisnisnya adalah kendaraan. Bismillah..."></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- ===== VISI & MISI ===== -->
+<div class="panel" id="panel-visi">
+  <div class="page-title">Visi & Misi</div>
+  <div class="page-subtitle">Peta perjalanan — dari sekarang menuju versi terbaik dirimu</div>
+
+  <div class="sec-title">Visi — Gambaran Masa Depan</div>
+
+  <div class="horizon-card h10">
+    <div class="horizon-head">🔭 Visi Jangka Panjang (10–20 Tahun)</div>
+    <div class="horizon-body">
+      <textarea id="v-10" rows="3" placeholder="Seperti apa hidupku 10–20 tahun dari sekarang? Apa yang sudah kubangun? Siapa yang sudah kupengaruhi?"></textarea>
+    </div>
+  </div>
+
+  <div class="horizon-card h5">
+    <div class="horizon-head">🗺️ Visi Jangka Menengah (3–5 Tahun)</div>
+    <div class="horizon-body">
+      <textarea id="v-5" rows="3" placeholder="Di mana posisiku 3–5 tahun lagi? Apa milestone besar yang sudah tercapai?"></textarea>
+    </div>
+  </div>
+
+  <div class="horizon-card h1">
+    <div class="horizon-head">🎯 Visi Tahun Ini</div>
+    <div class="horizon-body">
+      <textarea id="v-1" rows="3" placeholder="Apa yang ingin kucapai tahun ini? Siapa aku di akhir tahun ini?"></textarea>
+    </div>
+  </div>
+
+  <div class="sec-title" style="margin-top:1.5rem;">Misi — Aksi Sehari-hari</div>
+  <div class="card">
+    <div class="field">
+      <label>Pernyataan Misi (1–2 kalimat)</label>
+      <textarea id="v-misi" rows="2" placeholder="Aku akan... setiap hari / setiap minggu untuk mewujudkan visi..."></textarea>
+    </div>
+    <hr class="divider">
+    <div class="field"><label>Misi per Pilar</label></div>
+    <div class="goal-row">
+      <div class="gnum" style="background:var(--green-bg);color:var(--green);border-color:#90c8a8;">🕌</div>
+      <div class="gcol"><input type="text" id="v-m-spi" placeholder="Misi Spiritual (cth: Dakwah via konten 1x/hari)"></div>
+    </div>
+    <div class="goal-row">
+      <div class="gnum" style="background:var(--blue-bg);color:var(--blue);border-color:#a0c0e0;">💼</div>
+      <div class="gcol"><input type="text" id="v-m-kar" placeholder="Misi Skill & Karir (cth: Tingkatkan kompetensi teknik otomotif)"></div>
+    </div>
+    <div class="goal-row">
+      <div class="gnum" style="background:#fef0e6;color:#a85a20;border-color:#f0c898;">👨‍👩</div>
+      <div class="gcol"><input type="text" id="v-m-kel" placeholder="Misi Keluarga (cth: Quality time 30 menit/hari)"></div>
+    </div>
+    <div class="goal-row">
+      <div class="gnum" style="background:#fceef5;color:#a03060;border-color:#e8b0c8;">🫀</div>
+      <div class="gcol"><input type="text" id="v-m-kes" placeholder="Misi Kesehatan (cth: Olahraga 3x/minggu, jaga pola makan)"></div>
+    </div>
+    <div class="goal-row">
+      <div class="gnum" style="background:var(--yellow-bg);color:var(--yellow);border-color:#d0c090;">💰</div>
+      <div class="gcol"><input type="text" id="v-m-fin" placeholder="Misi Finansial (cth: Catat keuangan harian, target nabung X/bulan)"></div>
+    </div>
+    <div class="goal-row">
+      <div class="gnum" style="background:var(--purple-bg);color:var(--purple);border-color:#c8b8e8;">🌐</div>
+      <div class="gcol"><input type="text" id="v-m-bis" placeholder="Misi Bisnis (cth: 2 klien web baru/bulan, posting konten 4x/minggu)"></div>
+    </div>
+  </div>
+
+  <div class="sec-title">Tema Hidup Saat Ini</div>
+  <div class="card" style="text-align:center;">
+    <label style="text-align:center;margin-bottom:6px;">Satu kata yang mewakili musim hidupmu sekarang</label>
+    <input class="satu-kata" id="v-tema" type="text" placeholder="Fondasi...">
+  </div>
+</div>
+
+<!-- ===== GOALS ===== -->
+<div class="panel" id="panel-goals">
+  <div class="page-title">Master Goal List</div>
+  <div class="page-subtitle">Semua goal, dari hari ini sampai 10 tahun ke depan</div>
+
+  <div class="sec-title">🔴 Non-Negotiable Goals (Prioritas Tertinggi)</div>
+  <div class="card">
+    <div class="goal-row">
+      <div class="gnum">1</div>
+      <div class="gcol">
+        <input type="text" id="gl-nn1-nama" placeholder="Nama goal...">
+        <div class="grid2">
+          <input type="text" id="gl-nn1-pilar" placeholder="Pilar (cth: 🕌 Spiritual)">
+          <input type="text" id="gl-nn1-target" placeholder="Target waktu (cth: Des 2026)">
+        </div>
+        <input type="text" id="gl-nn1-ukur" placeholder="Ukuran keberhasilan...">
+      </div>
+    </div>
+    <div class="goal-row">
+      <div class="gnum">2</div>
+      <div class="gcol">
+        <input type="text" id="gl-nn2-nama" placeholder="Nama goal...">
+        <div class="grid2">
+          <input type="text" id="gl-nn2-pilar" placeholder="Pilar">
+          <input type="text" id="gl-nn2-target" placeholder="Target waktu">
+        </div>
+        <input type="text" id="gl-nn2-ukur" placeholder="Ukuran keberhasilan...">
+      </div>
+    </div>
+    <div class="goal-row">
+      <div class="gnum">3</div>
+      <div class="gcol">
+        <input type="text" id="gl-nn3-nama" placeholder="Nama goal...">
+        <div class="grid2">
+          <input type="text" id="gl-nn3-pilar" placeholder="Pilar">
+          <input type="text" id="gl-nn3-target" placeholder="Target waktu">
+        </div>
+        <input type="text" id="gl-nn3-ukur" placeholder="Ukuran keberhasilan...">
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title">🟡 Goals Tahunan (Tahun Ini)</div>
+  <div class="card">
+    <div class="goal-row"><div class="gnum">1</div><div class="gcol"><input type="text" id="gl-y1" placeholder="Goal tahunan #1..."><input type="text" id="gl-y1-ukur" placeholder="Ukuran keberhasilan..."></div></div>
+    <div class="goal-row"><div class="gnum">2</div><div class="gcol"><input type="text" id="gl-y2" placeholder="Goal tahunan #2..."><input type="text" id="gl-y2-ukur" placeholder="Ukuran keberhasilan..."></div></div>
+    <div class="goal-row"><div class="gnum">3</div><div class="gcol"><input type="text" id="gl-y3" placeholder="Goal tahunan #3..."><input type="text" id="gl-y3-ukur" placeholder="Ukuran keberhasilan..."></div></div>
+    <div class="goal-row"><div class="gnum">4</div><div class="gcol"><input type="text" id="gl-y4" placeholder="Goal tahunan #4..."><input type="text" id="gl-y4-ukur" placeholder="Ukuran keberhasilan..."></div></div>
+    <div class="goal-row"><div class="gnum">5</div><div class="gcol"><input type="text" id="gl-y5" placeholder="Goal tahunan #5..."><input type="text" id="gl-y5-ukur" placeholder="Ukuran keberhasilan..."></div></div>
+  </div>
+
+  <div class="sec-title">🗺️ Goals 3–5 Tahun</div>
+  <div class="card">
+    <div class="goal-row"><div class="gnum">1</div><div class="gcol"><input type="text" id="gl-35-1" placeholder="Goal jangka menengah #1..."></div></div>
+    <div class="goal-row"><div class="gnum">2</div><div class="gcol"><input type="text" id="gl-35-2" placeholder="Goal jangka menengah #2..."></div></div>
+    <div class="goal-row"><div class="gnum">3</div><div class="gcol"><input type="text" id="gl-35-3" placeholder="Goal jangka menengah #3..."></div></div>
+  </div>
+
+  <div class="sec-title">🔭 Goals 10+ Tahun (Warisan / Legacy)</div>
+  <div class="card">
+    <div class="goal-row"><div class="gnum">1</div><div class="gcol"><input type="text" id="gl-10-1" placeholder="Warisan / legacy yang ingin kutinggalkan..."></div></div>
+    <div class="goal-row"><div class="gnum">2</div><div class="gcol"><input type="text" id="gl-10-2" placeholder="Legacy #2..."></div></div>
+  </div>
+</div>
+
+<!-- ===== HABITS ===== -->
+<div class="panel" id="panel-habits">
+  <div class="page-title">Master Habit List</div>
+  <div class="page-subtitle">Bangun identitasmu satu habit dalam satu waktu</div>
+
+  <div class="sec-title">🔴 Non-Negotiable Habits (Harus Setiap Hari)</div>
+  <div class="card" id="card-hb-nn">
+    <div id="list-hb-nn"></div>
+    <button type="button" class="btn-add-habit" onclick="addHabitNN()">+ Tambah Non-Negotiable Habit</button>
+  </div>
+
+  <div class="sec-title">🟡 Habit Penting (Target 5–6x Seminggu)</div>
+  <div class="card" id="card-hb-p">
+    <div id="list-hb-p"></div>
+    <button type="button" class="btn-add-habit" onclick="addHabitP()">+ Tambah Habit Penting</button>
+  </div>
+
+  <div class="sec-title">Habit Stacking — Urutan Ritual</div>
+  <div class="card">
+    <label style="margin-bottom:8px;">Susun urutan habit-mu agar saling memicu (habit A → maka habit B)</label>
+    <textarea id="hb-stack" rows="6" placeholder="Contoh urutan pagi:&#10;1. Alarm 04:00 → Wudhu → Sholat Subuh&#10;2. Selesai Subuh → Dzikir pagi (10 menit)&#10;3. Selesai dzikir → Baca Quran (1 halaman)&#10;4. Sholat Duha → Mulai kerja&#10;..."></textarea>
+  </div>
+
+  <div class="sec-title">Anti-Habit (Kebiasaan yang Ingin Dihilangkan)</div>
+  <div class="card" id="card-hb-anti">
+    <div id="list-hb-anti"></div>
+    <button type="button" class="btn-add-habit" onclick="addHabitAnti()">+ Tambah Anti-Habit</button>
+  </div>
+</div>
+
+<!-- ===== HABIT TRACKER ===== -->
+<div class="panel" id="panel-tracker">
+  <div class="page-title">Habit Tracker</div>
+  <div class="page-subtitle" id="tracker-date-label">Hari ini</div>
+
+  <div class="tracker-tabs">
+    <button class="tracker-tab active" onclick="switchTrackerTab('today',this)">📋 Hari Ini</button>
+    <button class="tracker-tab" onclick="switchTrackerTab('chart',this)">📈 Grafik</button>
+  </div>
+
+  <!-- ── TAB HARI INI ── -->
+  <div id="tpanel-today">
+
+    <!-- Navigasi Tanggal -->
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="navDate(-1)" title="Hari sebelumnya">‹</button>
+      <div class="date-nav-center">
+        <div class="date-nav-label" id="date-nav-label">Hari ini</div>
+        <div class="date-nav-sub" id="date-nav-sub"></div>
+      </div>
+      <button class="date-nav-btn" onclick="navDate(1)" id="btn-nav-next" title="Hari berikutnya">›</button>
+    </div>
+
+    <!-- Mini calendar 7 hari terakhir -->
+    <div class="mini-cal" id="mini-cal"></div>
+
+    <!-- Progress Bar -->
+    <div class="tracker-progress">
+      <div class="tracker-circle">
+        <div class="circle-num" id="tc-num">0</div>
+        <div class="circle-lbl">/ <span id="tc-total">0</span></div>
+      </div>
+      <div class="tracker-bar-wrap">
+        <div class="tracker-bar-label">Progress: <strong id="tc-pct">0%</strong></div>
+        <div class="tbar"><div class="tbar-fill" id="tc-bar" style="width:0%"></div></div>
+        <div style="font-size:11px;color:var(--ink-muted);margin-top:4px;" id="tc-msg">Mulai dengan Bismillah 🌙</div>
+      </div>
+    </div>
+
+    <!-- Semua habit dirender secara dinamis oleh JS -->
+    <div id="tracker-all-habits"></div>
+    <button type="button" class="btn-add-tracker-habit" onclick="openAddHabitModal()">+ Tambah Habit Baru</button>
+
+    <div style="height:16px;"></div>
+    <div class="sec-title">Mood & Catatan Hari Ini</div>
+    <div class="card">
+      <label>Mood:</label>
+      <div class="mood-row">
+        <button class="mood-btn" onclick="setMood(this,'sangat-baik')">😄 Sangat Baik</button>
+        <button class="mood-btn" onclick="setMood(this,'baik')">🙂 Baik</button>
+        <button class="mood-btn" onclick="setMood(this,'biasa')">😐 Biasa</button>
+        <button class="mood-btn" onclick="setMood(this,'kurang')">😔 Kurang</button>
+        <button class="mood-btn" onclick="setMood(this,'berat')">😩 Berat</button>
+      </div>
+      <input type="hidden" id="tc-mood" value="">
+      <div style="height:12px;"></div>
+      <div class="field"><label>Highlight hari ini:</label><textarea id="tc-highlight" rows="2" placeholder="Hal terbaik yang terjadi hari ini..." oninput="saveNotes()"></textarea></div>
+      <div class="field"><label>Catatan / hambatan:</label><textarea id="tc-catatan" rows="2" placeholder="Apa yang menghambat? Apa yang perlu diperbaiki?" oninput="saveNotes()"></textarea></div>
+    </div>
+  </div>
+
+  <!-- ── TAB GRAFIK ── -->
+  <div id="tpanel-chart" style="display:none;">
+
+    <!-- Kartu Ringkasan Statistik -->
+    <div id="stat-cards" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:1.5rem;"></div>
+
+    <!-- Filter Periode -->
+    <div class="sec-title">📊 Pilih Periode Grafik</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.25rem;">
+      <button class="period-btn active" onclick="setPeriod('daily',this)">📅 Harian</button>
+      <button class="period-btn" onclick="setPeriod('weekly',this)">📆 Mingguan</button>
+      <button class="period-btn" onclick="setPeriod('monthly',this)">🗓️ Bulanan</button>
+      <button class="period-btn" onclick="setPeriod('yearly',this)">📅 Tahunan</button>
+      <button class="period-btn" onclick="setPeriod('all',this)">🌐 Keseluruhan</button>
+    </div>
+
+    <!-- Grafik Utama: Persentase Penyelesaian -->
+    <div class="sec-title" id="chart-main-title">📈 Persentase Penyelesaian — Harian (30 Hari)</div>
+    <div class="card" style="padding-bottom:1rem;">
+      <canvas id="chart-main" height="160"></canvas>
+    </div>
+
+    <!-- Grafik Per Habit — semua habit -->
+    <div class="sec-title" id="chart-habit-title">🏆 Konsistensi Per Habit</div>
+    <div class="card" style="overflow-x:auto;padding-bottom:0.5rem;">
+      <div id="chart-per-habit-wrap">
+        <canvas id="chart-per-habit"></canvas>
+      </div>
+    </div>
+
+    <!-- Heatmap kalender -->
+    <div class="sec-title">📅 Kalender Kehadiran</div>
+    <div class="card" style="overflow-x:auto;padding-bottom:1rem;">
+      <div id="heatmap-wrap"></div>
+    </div>
+
+    <!-- Tabel Riwayat — semua habit, scrollable -->
+    <div class="sec-title">📋 Tabel Riwayat Lengkap</div>
+    <div style="font-size:11px;color:var(--ink-muted);margin-bottom:6px;" id="history-range-label"></div>
+    <div class="card" style="overflow-x:auto;padding:0;">
+      <table id="history-table" style="width:100%;font-size:11px;border-collapse:collapse;min-width:400px;"></table>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL TAMBAH HABIT -->
+<div id="add-habit-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:600;align-items:center;justify-content:center;" onclick="if(event.target===this)closeAddHabitModal()">
+  <div style="background:white;border-radius:14px;padding:1.5rem;max-width:380px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,0.2);">
+    <div style="font-family:'DM Serif Display',serif;font-size:1.1rem;margin-bottom:4px;">Tambah Habit Baru</div>
+    <div style="font-size:12px;color:#9a9288;margin-bottom:1rem;">Habit akan otomatis masuk ke tracker & grafik</div>
+    <div class="field"><label>Nama Habit</label>
+      <input type="text" id="new-habit-name" placeholder="Cth: Membaca buku, Meditasi, Puasa Senin-Kamis..." onkeydown="if(event.key==='Enter')confirmAddHabit()">
+    </div>
+    <div class="field"><label>Kategori</label>
+      <select id="new-habit-cat">
+        <option value="spiritual">🕌 Ibadah & Spiritual</option>
+        <option value="health">💪 Kesehatan & Fisik</option>
+        <option value="prod">🚀 Produktivitas & Bisnis</option>
+        <option value="fam">❤️ Keluarga & Jiwa</option>
+        <option value="custom" selected>⭐ Lainnya</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:1rem;">
+      <button onclick="confirmAddHabit()" style="flex:1;padding:9px;background:var(--ink);color:white;border:none;border-radius:6px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;">+ Tambah</button>
+      <button onclick="closeAddHabitModal()" style="padding:9px 16px;background:transparent;border:1px solid var(--paper-border);border-radius:6px;font-family:inherit;font-size:13px;cursor:pointer;">Batal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MINGGUAN ===== -->
+<div class="panel" id="panel-mingguan">
+  <div class="page-title">Evaluasi Mingguan</div>
+  <div class="page-subtitle">Isi setiap Ahad malam atau Senin pagi</div>
+
+  <div class="sec-title">Periode</div>
+  <div class="card">
+    <div class="grid2">
+      <div class="field"><label>Judul Minggu</label><input type="text" id="w-judul" placeholder="Minggu 14, April 2026"></div>
+      <div class="field"><label>Rentang Tanggal</label><input type="text" id="w-tanggal" placeholder="31 Mar – 6 Apr 2026"></div>
+    </div>
+  </div>
+
+  <div class="sec-title">Goal Minggu Ini</div>
+  <div class="card">
+    <div class="goal-row"><div class="gnum">1</div><div class="gcol">
+      <input type="text" id="w-g1" placeholder="Goal utama minggu ini...">
+      <div class="score-wrap"><span class="score-lbl">Pencapaian:</span><div class="score-btns" data-id="w-s1"></div><span class="stag" id="w-s1-tag"></span></div>
+      <textarea id="w-n1" rows="2" placeholder="Catatan..."></textarea>
+    </div></div>
+    <div class="goal-row"><div class="gnum">2</div><div class="gcol">
+      <input type="text" id="w-g2" placeholder="Goal kedua...">
+      <div class="score-wrap"><span class="score-lbl">Pencapaian:</span><div class="score-btns" data-id="w-s2"></div><span class="stag" id="w-s2-tag"></span></div>
+      <textarea id="w-n2" rows="2" placeholder="Catatan..."></textarea>
+    </div></div>
+    <div class="goal-row"><div class="gnum">3</div><div class="gcol">
+      <input type="text" id="w-g3" placeholder="Goal ketiga...">
+      <div class="score-wrap"><span class="score-lbl">Pencapaian:</span><div class="score-btns" data-id="w-s3"></div><span class="stag" id="w-s3-tag"></span></div>
+      <textarea id="w-n3" rows="2" placeholder="Catatan..."></textarea>
+    </div></div>
+  </div>
+
+  <div class="sec-title">Refleksi</div>
+  <div class="card">
+    <div class="insight"><div class="insight-q">Hal terbaik minggu ini?</div><textarea id="w-r1" rows="2" placeholder="..."></textarea></div>
+    <div class="insight"><div class="insight-q">Yang akan dilakukan berbeda?</div><textarea id="w-r2" rows="2" placeholder="..."></textarea></div>
+    <div class="insight"><div class="insight-q">Syukur & momentum:</div><textarea id="w-r3" rows="2" placeholder="..."></textarea></div>
+  </div>
+
+  <div class="sec-title">Skor Keseluruhan</div>
+  <div class="card">
+    <div class="score-wrap" style="margin-bottom:12px;"><span class="score-lbl" style="font-size:14px;">Nilai minggu:</span><div class="score-btns" data-id="w-total"></div><span class="stag" id="w-total-tag"></span></div>
+    <textarea id="w-deskripsi" rows="2" placeholder="Satu kalimat mendeskripsikan minggu ini..."></textarea>
+  </div>
+</div>
+
+<!-- ===== BULANAN ===== -->
+<div class="panel" id="panel-bulanan">
+  <div class="page-title">Evaluasi Bulanan</div>
+  <div class="page-subtitle">Isi di akhir bulan</div>
+
+  <div class="sec-title">Periode</div>
+  <div class="card"><input type="text" id="b-bulan" placeholder="Cth: April 2026"></div>
+
+  <div class="sec-title">Goal & Progress</div>
+  <div class="card">
+    <div class="goal-row"><div class="gnum">1</div><div class="gcol">
+      <input type="text" id="b-g1" placeholder="Goal bulan ini...">
+      <input type="text" id="b-p1" placeholder="Progress aktual...">
+      <div class="score-wrap"><span class="score-lbl">Skor:</span><div class="score-btns" data-id="b-s1"></div><span class="stag" id="b-s1-tag"></span></div>
+    </div></div>
+    <div class="goal-row"><div class="gnum">2</div><div class="gcol">
+      <input type="text" id="b-g2" placeholder="Goal kedua...">
+      <input type="text" id="b-p2" placeholder="Progress aktual...">
+      <div class="score-wrap"><span class="score-lbl">Skor:</span><div class="score-btns" data-id="b-s2"></div><span class="stag" id="b-s2-tag"></span></div>
+    </div></div>
+    <div class="goal-row"><div class="gnum">3</div><div class="gcol">
+      <input type="text" id="b-g3" placeholder="Goal ketiga...">
+      <input type="text" id="b-p3" placeholder="Progress aktual...">
+      <div class="score-wrap"><span class="score-lbl">Skor:</span><div class="score-btns" data-id="b-s3"></div><span class="stag" id="b-s3-tag"></span></div>
+    </div></div>
+  </div>
+
+  <div class="sec-title">Evaluasi 6 Pilar</div>
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--paper-border);">
+      <span style="font-size:16px;">🕌</span><span style="font-size:13px;font-weight:500;min-width:130px;color:var(--ink-soft);">Spiritual</span>
+      <div class="score-btns" data-id="b-pil1" style="margin-left:auto;"></div><span class="stag" id="b-pil1-tag"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--paper-border);">
+      <span style="font-size:16px;">💼</span><span style="font-size:13px;font-weight:500;min-width:130px;color:var(--ink-soft);">Skill & Karir</span>
+      <div class="score-btns" data-id="b-pil2" style="margin-left:auto;"></div><span class="stag" id="b-pil2-tag"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--paper-border);">
+      <span style="font-size:16px;">👨‍👩‍👧</span><span style="font-size:13px;font-weight:500;min-width:130px;color:var(--ink-soft);">Keluarga</span>
+      <div class="score-btns" data-id="b-pil3" style="margin-left:auto;"></div><span class="stag" id="b-pil3-tag"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--paper-border);">
+      <span style="font-size:16px;">🫀</span><span style="font-size:13px;font-weight:500;min-width:130px;color:var(--ink-soft);">Kesehatan</span>
+      <div class="score-btns" data-id="b-pil4" style="margin-left:auto;"></div><span class="stag" id="b-pil4-tag"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--paper-border);">
+      <span style="font-size:16px;">💰</span><span style="font-size:13px;font-weight:500;min-width:130px;color:var(--ink-soft);">Finansial</span>
+      <div class="score-btns" data-id="b-pil5" style="margin-left:auto;"></div><span class="stag" id="b-pil5-tag"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;">
+      <span style="font-size:16px;">🌐</span><span style="font-size:13px;font-weight:500;min-width:130px;color:var(--ink-soft);">Bisnis</span>
+      <div class="score-btns" data-id="b-pil6" style="margin-left:auto;"></div><span class="stag" id="b-pil6-tag"></span>
+    </div>
+  </div>
+
+  <div class="sec-title">Refleksi</div>
+  <div class="card">
+    <div class="insight"><div class="insight-q">Pencapaian terbesar:</div><textarea id="b-r1" rows="2" placeholder="..."></textarea></div>
+    <div class="insight"><div class="insight-q">Hambatan & pelajaran:</div><textarea id="b-r2" rows="2" placeholder="..."></textarea></div>
+    <div class="insight"><div class="insight-q">Habit yang perlu diperkuat:</div><textarea id="b-r3" rows="2" placeholder="..."></textarea></div>
+    <div class="insight"><div class="insight-q">Fokus bulan depan:</div><textarea id="b-r4" rows="2" placeholder="..."></textarea></div>
+  </div>
+</div>
+
+<!-- ===== TRIWULAN ===== -->
+<div class="panel" id="panel-triwulan">
+  <div class="page-title">Evaluasi Triwulan</div>
+  <div class="page-subtitle">Isi setiap akhir Q: Mar / Jun / Sep / Des</div>
+
+  <div class="sec-title">Periode</div>
+  <div class="card">
+    <div class="grid2">
+      <div class="field"><label>Kuartal</label><select id="q-kuartal"><option value="">Pilih...</option><option>Q1 (Jan–Mar)</option><option>Q2 (Apr–Jun)</option><option>Q3 (Jul–Sep)</option><option>Q4 (Okt–Des)</option></select></div>
+      <div class="field"><label>Tahun</label><input type="text" id="q-tahun" placeholder="2026"></div>
+    </div>
+  </div>
+
+  <div class="sec-title">Review Goal</div>
+  <div class="card">
+    <div class="goal-row"><div class="gnum">1</div><div class="gcol">
+      <input type="text" id="q-g1" placeholder="Goal Q ini...">
+      <input type="text" id="q-h1" placeholder="Hasil aktual...">
+      <div class="status-row">
+        <button class="spill" onclick="setSt('q-st1',this,'ya')">✓ Tercapai</button>
+        <button class="spill" onclick="setSt('q-st1',this,'sebagian')">◑ Sebagian</button>
+        <button class="spill" onclick="setSt('q-st1',this,'tidak')">✗ Tidak</button>
+      </div><input type="hidden" id="q-st1">
+    </div></div>
+    <div class="goal-row"><div class="gnum">2</div><div class="gcol">
+      <input type="text" id="q-g2" placeholder="Goal Q ini...">
+      <input type="text" id="q-h2" placeholder="Hasil aktual...">
+      <div class="status-row">
+        <button class="spill" onclick="setSt('q-st2',this,'ya')">✓ Tercapai</button>
+        <button class="spill" onclick="setSt('q-st2',this,'sebagian')">◑ Sebagian</button>
+        <button class="spill" onclick="setSt('q-st2',this,'tidak')">✗ Tidak</button>
+      </div><input type="hidden" id="q-st2">
+    </div></div>
+    <div class="goal-row"><div class="gnum">3</div><div class="gcol">
+      <input type="text" id="q-g3" placeholder="Goal Q ini...">
+      <input type="text" id="q-h3" placeholder="Hasil aktual...">
+      <div class="status-row">
+        <button class="spill" onclick="setSt('q-st3',this,'ya')">✓ Tercapai</button>
+        <button class="spill" onclick="setSt('q-st3',this,'sebagian')">◑ Sebagian</button>
+        <button class="spill" onclick="setSt('q-st3',this,'tidak')">✗ Tidak</button>
+      </div><input type="hidden" id="q-st3">
+    </div></div>
+  </div>
+
+  <div class="sec-title">Pertanyaan Strategis</div>
+  <div class="card">
+    <div class="insight"><div class="insight-q">🛑 HARUS dihentikan Q depan?</div><textarea id="q-stop" rows="2" placeholder="..."></textarea></div>
+    <div class="insight"><div class="insight-q">🚀 HARUS dimulai Q depan?</div><textarea id="q-start" rows="2" placeholder="..."></textarea></div>
+    <div class="insight"><div class="insight-q">✅ HARUS dilanjutkan?</div><textarea id="q-continue" rows="2" placeholder="..."></textarea></div>
+    <div class="insight"><div class="insight-q">🧭 Masih selaras Grand Why?</div><textarea id="q-why" rows="3" placeholder="Dakwah sebagai napas, bisnis sebagai kendaraan — sudah sejauh mana?"></textarea></div>
+  </div>
+
+  <div class="sec-title">Goal Q Berikutnya</div>
+  <div class="card">
+    <div class="field"><input type="text" id="q-next1" placeholder="Goal Q depan #1..."></div>
+    <div class="field" style="margin-top:10px;"><input type="text" id="q-next2" placeholder="Goal Q depan #2..."></div>
+    <div class="field" style="margin-top:10px;"><input type="text" id="q-next3" placeholder="Goal Q depan #3..."></div>
+  </div>
+</div>
+
+<!-- ===== TAHUNAN ===== -->
+<div class="panel" id="panel-tahunan">
+  <div class="page-title">Evaluasi Tahunan</div>
+  <div class="page-subtitle">Isi di akhir Desember / awal Januari</div>
+
+  <div class="sec-title">Periode</div>
+  <div class="card"><input type="text" id="y-tahun" placeholder="Tahun 2026"></div>
+
+  <div class="sec-title">Review 6 Pilar</div>
+  <div class="card">
+    <div class="goal-row"><div class="gnum" style="background:var(--green-bg);color:var(--green);border-color:#90c8a8;font-size:14px;">🕌</div><div class="gcol">
+      <div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:13px;">Spiritual & Dakwah</strong><div class="score-btns" data-id="y-pil1" style="margin-left:auto;"></div><span class="stag" id="y-pil1-tag"></span></div>
+      <textarea id="y-spi" rows="2" placeholder="Pencapaian spiritual tahun ini..."></textarea>
+    </div></div>
+    <div class="goal-row"><div class="gnum" style="background:var(--blue-bg);color:var(--blue);border-color:#a0c0e0;font-size:14px;">💼</div><div class="gcol">
+      <div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:13px;">Skill & Karir</strong><div class="score-btns" data-id="y-pil2" style="margin-left:auto;"></div><span class="stag" id="y-pil2-tag"></span></div>
+      <textarea id="y-kar" rows="2" placeholder="Pencapaian karir & skill..."></textarea>
+    </div></div>
+    <div class="goal-row"><div class="gnum" style="background:#fef0e6;color:#a85a20;border-color:#f0c898;font-size:14px;">👨‍👩</div><div class="gcol">
+      <div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:13px;">Keluarga</strong><div class="score-btns" data-id="y-pil3" style="margin-left:auto;"></div><span class="stag" id="y-pil3-tag"></span></div>
+      <textarea id="y-kel" rows="2" placeholder="Momen & pencapaian keluarga..."></textarea>
+    </div></div>
+    <div class="goal-row"><div class="gnum" style="background:#fceef5;color:#a03060;border-color:#e8b0c8;font-size:14px;">🫀</div><div class="gcol">
+      <div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:13px;">Kesehatan</strong><div class="score-btns" data-id="y-pil4" style="margin-left:auto;"></div><span class="stag" id="y-pil4-tag"></span></div>
+      <textarea id="y-kes" rows="2" placeholder="Kesehatan fisik & mental..."></textarea>
+    </div></div>
+    <div class="goal-row"><div class="gnum" style="background:var(--yellow-bg);color:var(--yellow);border-color:#d0c090;font-size:14px;">💰</div><div class="gcol">
+      <div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:13px;">Finansial</strong><div class="score-btns" data-id="y-pil5" style="margin-left:auto;"></div><span class="stag" id="y-pil5-tag"></span></div>
+      <textarea id="y-fin" rows="2" placeholder="Kondisi & pencapaian keuangan..."></textarea>
+    </div></div>
+    <div class="goal-row"><div class="gnum" style="background:var(--purple-bg);color:var(--purple);border-color:#c8b8e8;font-size:14px;">🌐</div><div class="gcol">
+      <div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:13px;">Bisnis</strong><div class="score-btns" data-id="y-pil6" style="margin-left:auto;"></div><span class="stag" id="y-pil6-tag"></span></div>
+      <textarea id="y-bis" rows="2" placeholder="Pertumbuhan bisnis & freelance..."></textarea>
+    </div></div>
+  </div>
+
+  <div class="sec-title">Refleksi Tahun</div>
+  <div class="card">
+    <div class="insight"><div class="insight-q">3 pencapaian terbesar:</div><textarea id="y-r1" rows="3" placeholder="1. &#10;2. &#10;3. "></textarea></div>
+    <div class="insight"><div class="insight-q">3 pelajaran terpenting:</div><textarea id="y-r2" rows="3" placeholder="1. &#10;2. &#10;3. "></textarea></div>
+    <div class="insight"><div class="insight-q">Hal yang paling aku syukuri:</div><textarea id="y-r3" rows="2" placeholder="..."></textarea></div>
+    <div class="insight"><div class="insight-q">Sudahkah aku hidup sesuai Grand Why?</div><textarea id="y-r4" rows="3" placeholder="Refleksikan secara jujur..."></textarea></div>
+  </div>
+
+  <div class="sec-title">Satu Kata untuk Tahun Ini</div>
+  <div class="card" style="text-align:center;"><input class="satu-kata" id="y-kata" type="text" placeholder="Momentum..."></div>
+
+  <div class="sec-title">Visi & Komitmen Tahun Depan</div>
+  <div class="card">
+    <div class="insight"><div class="insight-q">Tema tahun depan:</div><input type="text" id="y-tema" placeholder="Cth: Tahun Skalabilitas..."></div>
+    <div class="insight"><div class="insight-q">3 milestone terpenting:</div><textarea id="y-mile" rows="3" placeholder="1. &#10;2. &#10;3. "></textarea></div>
+    <div class="insight"><div class="insight-q">Komitmen satu kalimat:</div><textarea id="y-komit" rows="2" placeholder="Saya berkomitmen untuk..."></textarea></div>
+  </div>
+</div>
+
+</main>
+
+<div class="progress-pill" id="pp"><span id="pp-lbl">0%</span><div class="pbar-out"><div class="pbar-in" id="pp-bar" style="width:0%"></div></div></div>
+<div class="toast" id="toast">✓ Tersimpan</div>
+
+
+</body>
+</html>

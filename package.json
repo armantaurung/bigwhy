@@ -1,0 +1,6 @@
+{
+  "name": "sistem-hidup-harman",
+  "version": "1.0.0",
+  "description": "Sistem manajemen hidup personal",
+  "engines": { "node": "18.x" }
+}
